@@ -1,0 +1,2 @@
+usbasp.name=USBasp
+usbasp.protocol=usbasp
