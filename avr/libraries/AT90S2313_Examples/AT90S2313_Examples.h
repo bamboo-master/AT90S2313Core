@@ -1,0 +1,9 @@
+name=AT90S2313_Examples
+version=1.0.0
+author=bamboo-master
+maintainer=bamboo-master
+sentence=Examples for AT90S2313Core
+paragraph=Collection of examples for the AT90S2313 core
+category=Other
+url=https://github.com/bamboo-master/Arduino_Core_AT90S2313
+architectures=avr
