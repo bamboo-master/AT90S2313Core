@@ -1,23 +1,32 @@
 /*
-  LM75A — чтение температуры по I2C (Wire, bit-bang)
+  LM75A — чтение температуры по I2C 
   Плата: AT90S2313
   Пины: SDA = PB0 (pin 7), SCL = PB1 (pin 8)
   Адрес LM75A по умолчанию: 0x48
-  Температура выводится как псевдо-дробь: целая.десятая
+  Разрешение: 11 бит (0.125 °C)
+  Вывод: целая.сотая (например, 25.25)
 */
 
 #include <Wire.h>
 
-#define LM75A_ADDR 0x48
+//#define LM75A_ADDR 0x48 /* A0 - 0; A1 - 0; A2 - 0; */
+//#define LM75A_ADDR 0x49 /* A0 - 1; A1 - 0; A2 - 0; */
+//#define LM75A_ADDR 0x4A /* A0 - 0; A1 - 1; A2 - 0; */
+//#define LM75A_ADDR 0x4B /* A0 - 1; A1 - 1; A2 - 0; */
+//#define LM75A_ADDR 0x4C /* A0 - 0; A1 - 0; A2 - 1; */
+//#define LM75A_ADDR 0x4D /* A0 - 1; A1 - 0; A2 - 1; */
+//#define LM75A_ADDR 0x4E /* A0 - 0; A1 - 1; A2 - 1; */
+#define LM75A_ADDR 0x4F /* A0 - 1; A1 - 1; A2 - 1; */
 
-void printTemp10(int16_t t10) {
-  if (t10 < 0) {
+void printTemp100(int32_t t100) {
+  if (t100 < 0) {
     Serial.print('-');
-    t10 = -t10;
+    t100 = -t100;
   }
-  Serial.print(t10 / 10);
+  Serial.print(t100 / 100);
   Serial.print('.');
-  uint8_t frac = t10 % 10;
+  int32_t frac = t100 % 100;
+  if (frac < 10) Serial.print('0');
   Serial.print(frac);
 }
 
@@ -36,11 +45,12 @@ void loop() {
   uint8_t lsb = Wire.read();
 
   int16_t raw = ((int16_t)msb << 8) | lsb;
-  raw >>= 7;
+  raw >>= 5;  // 11 бит, единицы 0.125 °C
 
-  int16_t temp10 = raw * 5;  // десятые градуса
+  // 0.125 °C = 1/8. Переводим в сотые: raw * 100 / 8 = raw * 25 / 2
+  int32_t temp100 = (int32_t)raw * 25 / 2;
 
-  printTemp10(temp10);
+  printTemp100(temp100);
   Serial.println();
   delay(1000);
 }
