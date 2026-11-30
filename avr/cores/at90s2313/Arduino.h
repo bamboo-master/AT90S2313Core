@@ -414,6 +414,8 @@ unsigned long millis(void);
 unsigned long micros(void);                     
 void init(void);
 void yield(void) __attribute__((weak));
+void attachInterrupt(uint8_t interruptNum, void (*userFunc)(void), int mode);
+void detachInterrupt(uint8_t interruptNum);
 void shiftOut(uint8_t dataPin, uint8_t clockPin, uint8_t bitOrder, uint8_t val);
 uint8_t shiftIn(uint8_t dataPin, uint8_t clockPin, uint8_t bitOrder);
 #ifdef __cplusplus

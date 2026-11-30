@@ -92,6 +92,58 @@ void analogWrite(uint8_t pin, uint8_t val) {
     OCR1A = val;
 }
 
+// ============================================
+// Внешние прерывания (INT0 / INT1) для AT90S2313
+// INT0 = PD2 (pin 2), INT1 = PD3 (pin 3)
+// ============================================
+
+static void (*int0_func)(void) = 0;
+static void (*int1_func)(void) = 0;
+
+ISR(INT0_vect) {
+    if (int0_func) int0_func();
+}
+
+ISR(INT1_vect) {
+    if (int1_func) int1_func();
+}
+
+void attachInterrupt(uint8_t interruptNum, void (*userFunc)(void), int mode) {
+    if (interruptNum == 0) {
+        int0_func = userFunc;
+        // Сбрасываем биты ISC00, ISC01 в MCUCR
+        MCUCR &= ~((1 << ISC00) | (1 << ISC01));
+        switch (mode) {
+            case LOW:     /* 00 */ break;
+            case CHANGE:  MCUCR |= (1 << ISC00); break;
+            case FALLING: MCUCR |= (1 << ISC01); break;
+            case RISING:  MCUCR |= (1 << ISC00) | (1 << ISC01); break;
+        }
+        GIMSK |= (1 << INT0);
+    } else if (interruptNum == 1) {
+        int1_func = userFunc;
+        // Сбрасываем биты ISC10, ISC11 в MCUCR
+        MCUCR &= ~((1 << ISC10) | (1 << ISC11));
+        switch (mode) {
+            case LOW:     /* 00 */ break;
+            case CHANGE:  MCUCR |= (1 << ISC10); break;
+            case FALLING: MCUCR |= (1 << ISC11); break;
+            case RISING:  MCUCR |= (1 << ISC10) | (1 << ISC11); break;
+        }
+        GIMSK |= (1 << INT1);
+    }
+}
+
+void detachInterrupt(uint8_t interruptNum) {
+    if (interruptNum == 0) {
+        GIMSK &= ~(1 << INT0);
+        int0_func = 0;
+    } else if (interruptNum == 1) {
+        GIMSK &= ~(1 << INT1);
+        int1_func = 0;
+    }
+}
+
 // ============================================================================
 // Инициализация ШИМ (вызывать из setup() если нужно)
 // ============================================================================
