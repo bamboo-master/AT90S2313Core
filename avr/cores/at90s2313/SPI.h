@@ -1,6 +1,12 @@
 /*
-  SPI.h - Minimal SPI for RF24 compatibility
-  Pins match AT90S2313 programming pins
+  SPI.h - Программный SPI (bit-bang) для AT90S2313
+  Пины (фиксированы):
+    MISO = PB6 (Arduino pin 13, вывод 18)
+    MOSI = PB5 (Arduino pin 12, вывод 17)
+    SCK  = PB7 (Arduino pin 14, вывод 19)
+  CSN и CE — пользовательские (не входят в SPI):
+    CSN  = PB4 (Arduino pin 11, вывод 16)
+    CE   = PB3 (Arduino pin 10, вывод 15)
 */
 
 #ifndef SPI_h
@@ -16,7 +22,6 @@
 #define SPI_MODE2 0x02
 #define SPI_MODE3 0x03
 
-// Константы для делителя частоты (RF24 использует их)
 #define SPI_CLOCK_DIV2   0x00
 #define SPI_CLOCK_DIV4   0x01
 #define SPI_CLOCK_DIV8   0x02
@@ -29,13 +34,11 @@
 #define MSBFIRST 1
 
 // ============================================
-// Пины SPI на AT90S2313
+// Пины SPI на AT90S2313 (номера битов PORTB)
 // ============================================
-#define RF24_MISO_PIN 13   // PB6 - вывод 18
-#define RF24_MOSI_PIN 12   // PB5 - вывод 17
-#define RF24_SCK_PIN  14   // PB7 - вывод 19
-#define RF24_CSN_PIN  11   // PB4 - вывод 16
-#define RF24_CE_PIN   10   // PB3 - вывод 15
+#define SPI_MISO_BIT  6   // PB6
+#define SPI_MOSI_BIT  5   // PB5
+#define SPI_SCK_BIT   7   // PB7
 
 // ============================================
 // SPISettings - заглушка для RF24

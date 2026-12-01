@@ -1,19 +1,24 @@
 /*
   wiring_digital.c - Optimized digital I/O and PWM for AT90S2313
+  Исправлено: GET_BIT для PB-пинов (7-14) -> pin - 7 (а не pin & 7)
+  Добавлено: attachInterrupt/detachInterrupt для INT0/INT1
 */
 
 #include <avr/io.h>
+#include <avr/interrupt.h>
 #include "Arduino.h"
 
 // ============================================================================
-// Быстрые макросы вместо таблиц и проверок (0 байт overhead)
+// Быстрые макросы
 // ============================================================================
-// Pin mapping: 0-6=PD0-PD6, 7-14=PB0-PB7
+// Pin mapping: 0-6 = PD0-PD6, 7-14 = PB0-PB7
 #define IS_PORTB(pin) ((pin) >= 7)
-#define GET_BIT(pin)  ((pin) & 7)
+// Для PD0-PD6 (0-6): бит = pin
+// Для PB0-PB7 (7-14): бит = pin - 7
+#define GET_BIT(pin)  ((pin) < 7 ? (pin) : ((pin) - 7))
 
 // ============================================================================
-// pinMode() - Без таблиц, без проверок (10-15 байт)
+// pinMode()
 // ============================================================================
 void pinMode(uint8_t pin, uint8_t mode) {
     uint8_t bit = GET_BIT(pin);
@@ -40,28 +45,22 @@ void pinMode(uint8_t pin, uint8_t mode) {
 }
 
 // ============================================================================
-// digitalWrite() - Максимально быстро (6-8 байт)
+// digitalWrite()
 // ============================================================================
 void digitalWrite(uint8_t pin, uint8_t val) {
     uint8_t bit = GET_BIT(pin);
     
     if (IS_PORTB(pin)) {
-        if (val) {
-            PORTB |= (1 << bit);
-        } else {
-            PORTB &= ~(1 << bit);
-        }
+        if (val) PORTB |= (1 << bit);
+        else     PORTB &= ~(1 << bit);
     } else {
-        if (val) {
-            PORTD |= (1 << bit);
-        } else {
-            PORTD &= ~(1 << bit);
-        }
+        if (val) PORTD |= (1 << bit);
+        else     PORTD &= ~(1 << bit);
     }
 }
 
 // ============================================================================
-// digitalRead() - Минимальный код (5-7 байт)
+// digitalRead()
 // ============================================================================
 int digitalRead(uint8_t pin) {
     uint8_t bit = GET_BIT(pin);
@@ -76,27 +75,29 @@ int digitalRead(uint8_t pin) {
 // ============================================================================
 // ШИМ (PWM) на PB3/OC1
 // ============================================================================
-// PB3 имеет номер 10 в вашей нумерации (PIN_PB3 = 10)
 #define PWM_PIN 10
 
 void analogWrite(uint8_t pin, uint8_t val) {
     if (pin != PWM_PIN) return;
     
-    // Настраиваем PB3 как выход для ШИМ
     DDRB |= (1 << 3);
-    
-    // 8-bit PWM, non-inverted
     TCCR1A = (1 << COM1A1) | (0 << COM1A0) | (0 << PWM11) | (1 << PWM10);
-    TCCR1B = (1 << CS11) | (1 << CS10);  // prescaler 64
-    
+    TCCR1B = (1 << CS11) | (1 << CS10);
     OCR1A = val;
 }
 
-// ============================================
-// Внешние прерывания (INT0 / INT1) для AT90S2313
-// INT0 = PD2 (pin 2), INT1 = PD3 (pin 3)
-// ============================================
+void initPWM(void) {
+    DDRB |= (1 << 3);
+    TCCR1A = (1 << COM1A1) | (0 << COM1A0) | (0 << PWM11) | (1 << PWM10);
+    TCCR1B = (1 << CS11) | (1 << CS10);
+    OCR1A = 0;
+}
 
+// ============================================================================
+// Внешние прерывания (INT0 / INT1)
+// AT90S2313: INT0 = PD2 (pin 2), INT1 = PD3 (pin 3)
+// Регистры: GIMSK (маска), MCUCR (режим)
+// ============================================================================
 static void (*int0_func)(void) = 0;
 static void (*int1_func)(void) = 0;
 
@@ -111,10 +112,9 @@ ISR(INT1_vect) {
 void attachInterrupt(uint8_t interruptNum, void (*userFunc)(void), int mode) {
     if (interruptNum == 0) {
         int0_func = userFunc;
-        // Сбрасываем биты ISC00, ISC01 в MCUCR
         MCUCR &= ~((1 << ISC00) | (1 << ISC01));
         switch (mode) {
-            case LOW:     /* 00 */ break;
+            case LOW:     break;
             case CHANGE:  MCUCR |= (1 << ISC00); break;
             case FALLING: MCUCR |= (1 << ISC01); break;
             case RISING:  MCUCR |= (1 << ISC00) | (1 << ISC01); break;
@@ -122,10 +122,9 @@ void attachInterrupt(uint8_t interruptNum, void (*userFunc)(void), int mode) {
         GIMSK |= (1 << INT0);
     } else if (interruptNum == 1) {
         int1_func = userFunc;
-        // Сбрасываем биты ISC10, ISC11 в MCUCR
         MCUCR &= ~((1 << ISC10) | (1 << ISC11));
         switch (mode) {
-            case LOW:     /* 00 */ break;
+            case LOW:     break;
             case CHANGE:  MCUCR |= (1 << ISC10); break;
             case FALLING: MCUCR |= (1 << ISC11); break;
             case RISING:  MCUCR |= (1 << ISC10) | (1 << ISC11); break;
@@ -142,15 +141,4 @@ void detachInterrupt(uint8_t interruptNum) {
         GIMSK &= ~(1 << INT1);
         int1_func = 0;
     }
-}
-
-// ============================================================================
-// Инициализация ШИМ (вызывать из setup() если нужно)
-// ============================================================================
-void initPWM(void) {
-    // Предустановка для ШИМ на PB3
-    DDRB |= (1 << 3);
-    TCCR1A = (1 << COM1A1) | (0 << COM1A0) | (0 << PWM11) | (1 << PWM10);
-    TCCR1B = (1 << CS11) | (1 << CS10);
-    OCR1A = 0;
 }
