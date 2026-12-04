@@ -35,4 +35,9 @@ recipe.size.regex.data=^(?:\.data|\.bss)\s+([0-9]+).*
 # Программатор
 tools.avrdude.cmd.path={runtime.tools.avrdude.path}/bin/avrdude
 tools.avrdude.config.path={runtime.tools.avrdude.path}/etc/avrdude.conf
+
+# Загрузка через загрузчик (не используется, но пусть будет)
 tools.avrdude.upload.pattern="{cmd.path}" "-C{config.path}" -pat90s2313 -c{upload.protocol} -U flash:w:{build.path}/{build.project_name}.hex:i
+
+# Прошивка через внешний программатор
+tools.avrdude.program.pattern="{cmd.path}" "-C{config.path}" -pat90s2313 -c{program.protocol} {program.extra_params} -U flash:w:{build.path}/{build.project_name}.hex:i

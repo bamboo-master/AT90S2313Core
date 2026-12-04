@@ -15,9 +15,7 @@ at90s2313.build.variant=standard
 at90s2313.upload.maximum_size=2048
 at90s2313.upload.maximum_data_size=128
 at90s2313.upload.tool=avrdude
-at90s2313.upload.protocol=usbasp
 at90s2313.bootloader.tool=avrdude
-at90s2313.bootloader.protocol=usbasp
 at90s2313.bootloader.unlock_bits=0xFF
 at90s2313.bootloader.lock_bits=0xFF
 

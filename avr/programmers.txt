@@ -1,2 +1,11 @@
 usbasp.name=USBasp
 usbasp.protocol=usbasp
+usbasp.program.protocol=usbasp
+usbasp.program.tool.default=avrdude
+
+arduinoisp.name=Arduino as ISP
+arduinoisp.protocol=stk500v1
+arduinoisp.program.protocol=stk500v1
+arduinoisp.program.tool.default=avrdude
+arduinoisp.program.speed=19200
+arduinoisp.program.extra_params=-P{serial.port} -b{program.speed}
